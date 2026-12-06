@@ -137,3 +137,23 @@ def reliability(df, path="figures/reliability.png"):
     Path(path).parent.mkdir(exist_ok=True)
     fig.savefig(path, dpi=150, bbox_inches="tight")
     return y, preds, no_skill
+
+
+def group_metrics(df, p, by, frac=TOP_FRAC):
+    """Recall and FPR per group at one global cutoff (flag top `frac` overall), with Wilson 95% CIs."""
+    flag = p >= np.sort(p)[::-1][int(round(frac * len(p))) - 1]
+    d = df.assign(flag=flag)
+    rate = lambda hit, n: (hit / n, *stats.binomtest(int(hit), int(n)).proportion_ci(0.95, method="wilson")) if n else (np.nan,) * 3
+    rows = []
+    for g, s in d.groupby(by):
+        pos, neg = s[s.attrition == 1], s[s.attrition == 0]
+        r, f = rate(pos.flag.sum(), len(pos)), rate(neg.flag.sum(), len(neg))
+        rows.append({by: g, "n": len(s), "leavers": len(pos), "flagged": s.flag.mean(),
+                     "recall": r[0], "recall_lo": r[1], "recall_hi": r[2],
+                     "fpr": f[0], "fpr_lo": f[1], "fpr_hi": f[2]})
+    return pd.DataFrame(rows).set_index(by)
+
+
+def evaluate_by_group(df, model="logistic"):
+    _, preds = oof_predictions(df)
+    return {by: group_metrics(df, preds[model], by) for by in ["gender", "age_band", "department"]}
