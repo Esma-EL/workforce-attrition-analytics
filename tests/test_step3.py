@@ -1,8 +1,11 @@
 import numpy as np
+import pytest
 
+from src.pipeline import DB
 from src.model import DROP, RATIOS, load, preprocessor, recall_at_top
 
 
+@pytest.mark.skipif(not DB.exists(), reason="database is built from the CSV, which is not in the repo")
 def test_null_ratios_are_imputed_with_flag():
     df = load()
     X = df.drop(columns=DROP)

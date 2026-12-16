@@ -2,6 +2,8 @@ import pytest
 
 from src.pipeline import CSV, build
 
+pytestmark = pytest.mark.skipif(not CSV.exists(), reason="raw CSV is not in the repo")
+
 
 @pytest.fixture(scope="module")
 def con(tmp_path_factory):
