@@ -1,4 +1,4 @@
-# workforce-attrition-analytics
+# Workforce Attrition Analytics
 
 **Question:** which factors go with employees leaving, how well can a simple model rank who is at risk, and can an LLM answer HR questions over the data safely?
 
