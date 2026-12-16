@@ -20,11 +20,10 @@ plt.rcParams.update({"font.size": 11, "axes.edgecolor": GREY, "axes.labelcolor":
                      "xtick.color": DARK, "ytick.color": DARK, "axes.spines.top": False, "axes.spines.right": False})
 
 
-def bars(ax, labels, rates, overall, highlight):
+def bars(ax, labels, rates, highlight):
     ax.bar(labels, rates, color=[MAIN if i == highlight else GREY for i in range(len(rates))], width=0.6)
     for i, r in enumerate(rates):
         ax.text(i, r + 0.007, f"{r:.1%}", ha="center", va="bottom", fontweight="bold")
-    ax.axhline(overall, color=DARK, ls="--", lw=1)
     ax.spines["left"].set_visible(False)
     ax.tick_params(left=False)
 
@@ -39,18 +38,19 @@ def drivers(path):
     assert all(a > b for a, b in zip(t_rate, t_rate[1:])), "tenure title says attrition falls; data no longer agrees"
 
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4.8), sharey=True)
-    bars(a1, ["No overtime", "Overtime"], [ot[False], ot[True]], overall, highlight=1)
-    bars(a2, [f"{t} yrs" for t in t_lab], t_rate, overall, highlight=0)
+    bars(a1, ["No overtime", "Overtime"], [ot[False], ot[True]], highlight=1)
+    bars(a2, [f"{t} yrs" for t in t_lab], t_rate, highlight=0)
     a1.set_title(f"Overtime workers leave\n{ot[True] / ot[False]:.1f}x as often", loc="left", fontweight="bold")
     a2.set_title(f"Attrition falls with tenure:\n{t_rate[0]:.0%} in year 0-1, {t_rate[-1]:.0%} at 10+", loc="left",
                  fontweight="bold")
     a1.set_ylabel("Attrition rate")
     a1.set_ylim(0, max(ot[True], t_rate[0]) * 1.18)
     a1.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
-    # label above the dashed line, on the side where no tall bar is: left of the overtime panel, right of the tenure one
-    a1.text(a1.get_xlim()[0], overall + 0.006, f"overall {overall:.1%}", ha="left", va="bottom", fontsize=9)
-    a2.text(a2.get_xlim()[1], overall + 0.006, f"overall {overall:.1%}", ha="right", va="bottom", fontsize=9)
-    fig.tight_layout()
+    fig.tight_layout()  # positions are final now, so the line can span both panels and the gap between them
+    to_fig = matplotlib.transforms.blended_transform_factory(fig.transFigure, a1.transData)  # x: figure, y: data
+    x0, x1 = a1.get_position().x0, a2.get_position().x1
+    fig.add_artist(matplotlib.lines.Line2D([x0, x1], [overall, overall], transform=to_fig, color=DARK, ls="--", lw=1))
+    fig.text(x1, overall + 0.006, f"overall {overall:.1%}", transform=to_fig, ha="right", va="bottom", fontsize=9)
     fig.savefig(path, dpi=200, facecolor="white")
     plt.close(fig)
 
